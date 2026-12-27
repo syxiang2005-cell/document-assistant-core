@@ -1,3 +1,31 @@
+export function findQuote(text,quote,start){
+  if(!quote)return {deleted:true}
+  if(!Number.isInteger(start)||start<0||!text.startsWith(quote,start)){
+    start=text.indexOf(quote)
+    if(start<0||text.indexOf(quote,start+1)>=0)return {deleted:true}
+  }
+  return {start,end:start+quote.length}
+}
+
+// Prefer live editor mappings. Older clients and concurrent comments have only snapshots.
+export function advanceQuote(before,after,range,mapped){
+  if(range.deleted||mapped?.deleted===true)return {deleted:true}
+  if(Number.isSafeInteger(mapped?.start)&&Number.isSafeInteger(mapped.end)&&
+     mapped.start>=0&&mapped.start<mapped.end&&mapped.end<=after.length)
+    return {start:mapped.start,end:mapped.end}
+  const {start,end}=range
+  const delta=after.length-before.length
+  if(before.slice(0,end)===after.slice(0,end))return range
+  if(start+delta>=0&&before.slice(start)===after.slice(start+delta))return {start:start+delta,end:end+delta}
+  const exact=findQuote(after,before.slice(start,end))
+  if(!exact.deleted)return exact
+  let left=0,right=0
+  while(left<Math.min(before.length,after.length)&&before[left]===after[left])left++
+  while(right<Math.min(before.length,after.length)-left&&before.at(-1-right)===after.at(-1-right))right++
+  const a=start<left?start:after.length-right,b=end>before.length-right?end+delta:left
+  return a<b?{start:a,end:b}:{deleted:true}
+}
+
 // Offsets match ProseMirror's UTF-16 textblock positions. Inline objects occupy one slot.
 const inlineText=node=>node.type==='text'?node.text:'\uFFFC'
 const plain=node=>(node.content||[]).map(inlineText).join('')

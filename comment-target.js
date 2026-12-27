@@ -23,6 +23,13 @@ export function publishedTarget(type,body,target){
       row<0||col<0||row>=(sheet.rowCount??1000)||col>=(sheet.columnCount??26))return null
     return {type,id,row,col,label:short(sheet.name)+'!'+address(row,col)}
   }
+  if(type==='design'||type==='wireframe'){
+    for(const page of body?.pages||[]){
+      const layer=page.items.find(i=>i.id===id)
+      if(layer)return {type,id,label:short(page.name)+' / '+short(layer.name)}
+    }
+    return null
+  }
   const list=type==='board'?body?.items:type==='data'?body?.records:null
   if(!Array.isArray(list))return null
   const index=list.findIndex(item=>item?.id===id)
